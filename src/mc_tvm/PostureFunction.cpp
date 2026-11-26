@@ -15,8 +15,10 @@ PostureFunction::PostureFunction(const mc_rbdyn::Robot & robot)
   j0_(robot_.mb().joint(0).type() == rbd::Joint::Free ? 1 : 0), refVel_(Eigen::VectorXd::Zero(size())),
   refAccel_(Eigen::VectorXd::Zero(size()))
 {
-  // For mbc.jointConfig
+  // The updates are LinearFunction's, which call updateValue_ and updateVelocity_. The value reads mbc.q; the velocity
+  // is the value of the joints' dq variable, which the robot's FV update sets from mbc.alpha
   addInputDependency<PostureFunction>(Update::Value, robot.tvmRobot(), mc_tvm::Robot::Output::FK);
+  addInputDependency<PostureFunction>(Update::Velocity, robot.tvmRobot(), mc_tvm::Robot::Output::FV);
 
   reset();
 }
