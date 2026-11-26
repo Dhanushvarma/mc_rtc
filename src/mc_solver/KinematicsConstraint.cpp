@@ -31,6 +31,12 @@ TVMKinematicsConstraint::TVMKinematicsConstraint(const mc_rbdyn::Robot & robot,
                                                  double vp)
 : robot_(robot), damper_(damper), velocityPercent_(vp)
 {
+  limits_.ql = rbd::paramToVector(robot.mb(), robot.ql());
+  limits_.qu = rbd::paramToVector(robot.mb(), robot.qu());
+  limits_.vl = rbd::dofToVector(robot.mb(), robot.vl());
+  limits_.vu = rbd::dofToVector(robot.mb(), robot.vu());
+  limits_.al = rbd::dofToVector(robot.mb(), robot.al());
+  limits_.au = rbd::dofToVector(robot.mb(), robot.au());
 }
 
 void TVMKinematicsConstraint::addToSolver(mc_solver::TVMQPSolver & solver)
@@ -39,8 +45,8 @@ void TVMKinematicsConstraint::addToSolver(mc_solver::TVMQPSolver & solver)
   /** Joint limits */
   int startParam = tvm_robot.qFloatingBase()->size();
   auto nParams = tvm_robot.qJoints()->size();
-  auto ql = tvm_robot.limits().ql.segment(startParam, nParams);
-  auto qu = tvm_robot.limits().qu.segment(startParam, nParams);
+  auto ql = limits_.ql.segment(startParam, nParams);
+  auto qu = limits_.qu.segment(startParam, nParams);
   Eigen::VectorXd di = damper_[0] * (qu - ql);
   Eigen::VectorXd ds = damper_[1] * (qu - ql);
   for(int i = 0; i < nParams; ++i)
@@ -60,15 +66,15 @@ void TVMKinematicsConstraint::addToSolver(mc_solver::TVMQPSolver & solver)
   /** Velocity limits */
   int startDof = tvm_robot.qFloatingBase()->space().tSize();
   auto nDof = tvm_robot.qJoints()->space().tSize();
-  auto vl = tvm_robot.limits().vl.segment(startDof, nDof) * velocityPercent_;
-  auto vu = tvm_robot.limits().vu.segment(startDof, nDof) * velocityPercent_;
+  auto vl = limits_.vl.segment(startDof, nDof) * velocityPercent_;
+  auto vu = limits_.vu.segment(startDof, nDof) * velocityPercent_;
   auto vL =
       solver.problem().add(vl <= tvm::dot(tvm_robot.qJoints()) <= vu, tvm::task_dynamics::Proportional(1 / solver.dt()),
                            {tvm::requirements::PriorityLevel(0)});
   constraints_.push_back(vL);
   /** Acceleration limits */
-  auto al = tvm_robot.limits().al.segment(startDof, nDof);
-  auto au = tvm_robot.limits().au.segment(startDof, nDof);
+  auto al = limits_.al.segment(startDof, nDof);
+  auto au = limits_.au.segment(startDof, nDof);
   auto aL = solver.problem().add(al <= tvm::dot(tvm_robot.qJoints(), 2) <= au, tvm::task_dynamics::None{},
                                  {tvm::requirements::PriorityLevel(0)});
   constraints_.push_back(aL);

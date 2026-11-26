@@ -21,6 +21,9 @@ struct TVMKinematicsConstraint
   const mc_rbdyn::Robot & robot_;
   std::array<double, 3> damper_;
   double velocityPercent_;
+  /** The robot's limits when the constraint is made, as the Tasks backend reads them (mc_tvm::Robot::limits() holds
+   * the limits the robot was loaded with, so it misses later changes to the robot's limits) */
+  mc_tvm::Limits limits_;
   std::vector<tvm::TaskWithRequirementsPtr> constraints_;
   std::vector<tvm::TaskWithRequirementsPtr> mimics_constraints_;
 
