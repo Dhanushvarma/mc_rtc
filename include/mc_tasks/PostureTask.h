@@ -142,6 +142,13 @@ public:
   /** Get task's weight */
   double weight() const;
 
+  /** Set the task's priority level (TVM backend), before it is added to the solver, see
+   * TrajectoryTaskGeneric::priority */
+  void priority(int level);
+
+  /** Get the task's priority level */
+  inline int priority() const noexcept { return priority_; }
+
   /** True if the task is in the solver */
   bool inSolver() const;
 
@@ -159,6 +166,8 @@ protected:
 private:
   /** True if added to solver */
   bool inSolver_ = false;
+  /** Priority level of the task in the TVM backend */
+  int priority_ = 1;
   /** Robot handled by the task */
   const mc_rbdyn::Robots & robots_;
   unsigned int rIndex_;

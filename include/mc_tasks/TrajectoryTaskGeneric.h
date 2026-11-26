@@ -171,6 +171,20 @@ struct MC_TASKS_DLLAPI TrajectoryTaskGeneric : public MetaTask
   /*! \brief Returns the task weight */
   double weight() const;
 
+  /*! \brief Set the task's priority level (TVM backend), before it is added to the solver
+   *
+   * Tasks start at level 1; level 0 holds the constraints. TVM fixes a task's level when the task is added. With
+   * TVMQPSolver's hierarchical scheme each level is solved in the null space of the levels above it; the weighted
+   * scheme takes level 1 only (TVM's scalarisation of the levels above fails its abilities check). The Tasks backend
+   * has no levels and ignores it.
+   *
+   * \throws if the task is already in the solver, or for a level below 1
+   */
+  void priority(int level);
+
+  /*! \brief Returns the task's priority level */
+  inline int priority() const noexcept { return priority_; }
+
   void dimWeight(const Eigen::VectorXd & dimW) override;
 
   Eigen::VectorXd dimWeight() const override;
@@ -328,6 +342,8 @@ protected:
   Eigen::VectorXd stiffness_;
   Eigen::VectorXd damping_;
   double weight_;
+  /** Priority level of the task in the TVM backend */
+  int priority_ = 1;
   /** Pointer to a dynamic wrapper that select specific joints
    *
    * In Tasks backend:

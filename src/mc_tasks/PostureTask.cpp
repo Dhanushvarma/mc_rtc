@@ -133,6 +133,7 @@ void PostureTask::load(mc_solver::QPSolver & solver, const mc_rtc::Configuration
   if(config.has("target")) { this->target(config("target")); }
   if(config.has("stiffness")) { this->stiffness(config("stiffness")); }
   if(config.has("weight")) { this->weight(config("weight")); }
+  if(config.has("priority")) { this->priority(config("priority")); }
   if(config.has("jointWeights")) { this->jointWeights(config("jointWeights")); }
 }
 
@@ -470,6 +471,17 @@ double PostureTask::weight() const
     default:
       mc_rtc::log::error_and_throw("Not implemented");
   }
+}
+
+void PostureTask::priority(int level)
+{
+  if(backend_ == Backend::TVM) { tvm_error(pt_)->priority(level); }
+  else if(level < 1)
+  {
+    mc_rtc::log::error_and_throw("[{}] priority level {}: tasks start at level 1, level 0 holds the constraints", name(),
+                                 level);
+  }
+  priority_ = level;
 }
 
 bool PostureTask::inSolver() const

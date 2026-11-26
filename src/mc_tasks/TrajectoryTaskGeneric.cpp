@@ -116,7 +116,7 @@ void TrajectoryTaskGeneric::addToSolver(mc_solver::QPSolver & solver)
         auto addTask = [&, this](auto & error)
         {
           auto trajectory = tvm_trajectory(trajectoryT_);
-          tvm::requirements::SolvingRequirements reqs{tvm::requirements::PriorityLevel(1),
+          tvm::requirements::SolvingRequirements reqs{tvm::requirements::PriorityLevel(priority_),
                                                       tvm::requirements::Weight(weight_),
                                                       tvm::requirements::AnisotropicWeight(trajectory->dimWeight_)};
           tvm::FunctionPtr error_ptr(&error, [](tvm::function::abstract::Function *) {});
@@ -293,6 +293,20 @@ void TrajectoryTaskGeneric::weight(double w)
 double TrajectoryTaskGeneric::weight() const
 {
   return weight_;
+}
+
+void TrajectoryTaskGeneric::priority(int level)
+{
+  if(level < 1)
+  {
+    mc_rtc::log::error_and_throw("[{}] priority level {}: tasks start at level 1, level 0 holds the constraints", name(),
+                                 level);
+  }
+  if(inSolver_ && level != priority_)
+  {
+    mc_rtc::log::error_and_throw("[{}] set the priority level before adding the task to the solver", name());
+  }
+  priority_ = level;
 }
 
 void TrajectoryTaskGeneric::dimWeight(const Eigen::VectorXd & w)
@@ -562,6 +576,7 @@ void TrajectoryTaskGeneric::load(mc_solver::QPSolver & solver, const mc_rtc::Con
     }
   }
   if(config.has("weight")) { weight(config("weight")); }
+  if(config.has("priority")) { priority(config("priority")); }
   if(config.has("refVel")) { refVel(config("refVel")); }
   if(config.has("refAccel")) { refAccel(config("refAccel")); }
 }
