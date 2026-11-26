@@ -30,11 +30,24 @@ inline static Eigen::MatrixXd discretizedFrictionCone(double muI)
 }
 
 TVMQPSolver::TVMQPSolver(mc_rbdyn::RobotsPtr robots, double dt)
-: QPSolver(robots, dt, Backend::TVM), solver_(tvm::solver::DefaultLSSolverOptions{})
+: QPSolver(robots, dt, Backend::TVM),
+  solver_(std::make_unique<tvm::scheme::WeightedLeastSquares>(tvm::solver::DefaultLSSolverOptions{}))
 {
 }
 
-TVMQPSolver::TVMQPSolver(double dt) : QPSolver(dt, Backend::TVM), solver_(tvm::solver::DefaultLSSolverOptions{}) {}
+TVMQPSolver::TVMQPSolver(double dt)
+: QPSolver(dt, Backend::TVM),
+  solver_(std::make_unique<tvm::scheme::WeightedLeastSquares>(tvm::solver::DefaultLSSolverOptions{}))
+{
+}
+
+#ifdef TVM_USE_LEXLS
+void TVMQPSolver::useHierarchicalScheme(const tvm::solver::LexLSHLSSolverOptions & options, bool autoDamping)
+{
+  hierarchical_ = std::make_unique<tvm::scheme::HierarchicalLeastSquares>(
+      options, tvm::scheme::HierarchicalLeastSquaresOptions().autoDamping(autoDamping));
+}
+#endif
 
 size_t TVMQPSolver::getContactIdx(const mc_rbdyn::Contact & contact)
 {
@@ -120,7 +133,7 @@ bool TVMQPSolver::runCommon()
     t->incrementIterInSolver();
   }
   auto start_t = mc_rtc::clock::now();
-  auto r = solver_.solve(problem_);
+  auto r = hierarchical_ ? hierarchical_->solve(problem_) : solver_->solve(problem_);
   solve_dt_ = mc_rtc::clock::now() - start_t;
   return r;
 }

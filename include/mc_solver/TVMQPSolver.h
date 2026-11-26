@@ -10,7 +10,14 @@
 
 #include <tvm/ControlProblem.h>
 #include <tvm/LinearizedControlProblem.h>
+#include <tvm/scheme/HierarchicalLeastSquares.h>
 #include <tvm/scheme/WeightedLeastSquares.h>
+#include <tvm/supported_solvers.h>
+#ifdef TVM_USE_LEXLS
+#  include <tvm/solver/LexLSHierarchicalLeastSquareSolver.h>
+#endif
+
+#include <memory>
 
 namespace mc_solver
 {
@@ -35,6 +42,19 @@ struct MC_SOLVER_DLLAPI TVMQPSolver final : public QPSolver
   double solveTime() final;
 
   double solveAndBuildTime() final;
+
+#ifdef TVM_USE_LEXLS
+  /** Solve with TVM's hierarchical scheme (LexLS) instead of the weighted one: each task priority level is solved in
+   * the null space of the levels above it (the weighted scheme takes levels 0 and 1 only). Tasks keep their weights
+   * within a level. \p autoDamping adds a minimum-norm level below the last one.
+   *
+   * Call it before the first solve.
+   */
+  void useHierarchicalScheme(const tvm::solver::LexLSHLSSolverOptions & options = {}, bool autoDamping = true);
+#endif
+
+  /** True when the hierarchical scheme solves the problem */
+  inline bool hierarchical() const noexcept { return static_cast<bool>(hierarchical_); }
 
   /** Access the internal problem */
   inline tvm::LinearizedControlProblem & problem() noexcept { return problem_; }
@@ -69,8 +89,9 @@ struct MC_SOLVER_DLLAPI TVMQPSolver final : public QPSolver
 private:
   /** Control problem */
   tvm::LinearizedControlProblem problem_;
-  /** Solver scheme */
-  tvm::scheme::WeightedLeastSquares solver_;
+  /** Solver scheme: weighted, unless useHierarchicalScheme sets the hierarchical one */
+  std::unique_ptr<tvm::scheme::WeightedLeastSquares> solver_;
+  std::unique_ptr<tvm::scheme::HierarchicalLeastSquares> hierarchical_;
   /** Contact data on the solver side */
   struct ContactData
   {
